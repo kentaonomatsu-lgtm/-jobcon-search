@@ -472,9 +472,11 @@ function openTel() {
     + '<input id="tNo" inputmode="tel" placeholder="例：09012345678" style="width:100%;height:46px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:16px">'
     + '<button class="close" id="tCopy" type="button" style="float:none;margin-top:8px;width:100%;height:44px;background:var(--g);color:#fff;border:0;font-weight:800">数字だけにしてコピー</button>'
     + '<h4>着信の履歴・名前が分からないとき</h4><pre>1. リスナビ管理画面 → リスト管理 → リスト検索 を開く（グループ検索では出ない場合があります）\n2. 検索条件をリセットし、「電話番号」に上の番号を貼り付けて検索\n3. 架電はできませんが、氏名・過去の通話メモ・ステータスを確認できます\n4. 求職者から聞いた内容は、他の架電者も使えるようメモに残してください</pre>'
-    + '<h4>ジョブコン側の応募状況</h4><pre>送客可否（応募日時・直近の応募から3日／会社ごとの1か月・3か月）は、ジョブコン管理画面の応募者管理で電話番号検索して確認してください。</pre>';
+    + '<button class="close" id="tJc" type="button" style="float:none;margin-top:8px;width:100%;height:44px;background:#fff;color:var(--g2);border:1px solid var(--g);font-weight:800">ジョブコン管理画面で応募者を検索（別タブ）</button>'
+    + '<h4>ジョブコン側の応募状況</h4><pre>ボタンでジョブコン管理画面（ログイン済みのブラウザ）が開きます。送客可否（応募日時・直近の応募から3日／会社ごとの1か月・3か月）は、ジョブコン管理画面の応募者管理で電話番号検索して確認してください。</pre>';
   $("modal").hidden = false;
   $("tNo").focus();
+  $("tJc").onclick = function (ev) { ev.stopPropagation(); const n = $("tNo").value.normalize("NFKC").replace(/[^0-9]/g, ""); if (!n) return toast("番号を入力してください"); window.open("https://job-con.jp/admnt/applicant?tel=" + encodeURIComponent(n), "_blank", "noopener"); };
   $("tCopy").onclick = async function (ev) { ev.stopPropagation(); const n = $("tNo").value.normalize("NFKC").replace(/[^0-9]/g, ""); if (!n) return toast("番号を入力してください"); try { await navigator.clipboard.writeText(n); toast("コピーしました：" + n); } catch (x) { toast("コピーできませんでした"); } };
 }
 $("btnTel").onclick = openTel;
