@@ -85,6 +85,19 @@ header{position:sticky;top:0;z-index:20;background:var(--g);color:#fff;padding:8
 .acts .pri{background:var(--g);color:#fff}
 #more{display:block;margin:8px auto;height:44px;padding:0 28px;border-radius:22px;border:1px solid var(--g);background:#fff;color:var(--g2);font-weight:800}
 .empty{text-align:center;color:var(--mu);padding:40px 10px}
+/* 確認項目（優先1・2のみ必須） */
+.must{margin-top:8px;border:2px solid var(--rd);border-radius:10px;background:#fff5f5;padding:8px 10px;font-size:13px}
+.must .mh{font-weight:900;color:var(--rd);font-size:14px}
+.must .ms{margin-top:4px;white-space:pre-line}
+.must button{margin-top:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--rd);background:#fff;color:var(--rd);font-weight:800;font-size:13px}
+.note.skip{background:#f1f3f1;border:1px solid #e0e6e0;color:var(--mu);font-size:12px}
+.legend{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:12px;margin:8px 0;color:#374151}
+.legend summary{font-weight:800;cursor:pointer}
+.legend div{margin-top:4px}
+.tg.hr{background:var(--rd);color:#fff}
+.pill.dm{background:#eef6ff;border-color:#bcd7f5;color:#0d47a1;font-weight:700}
+.pill.dn{background:#fdecea;border-color:#f5b5b0;color:var(--rd);font-weight:700}
+.acts.two button.fail{border-color:var(--rd);color:var(--rd)}
 mark{background:#fff59d;padding:0 1px;border-radius:2px}
 
 /* modal */
@@ -114,7 +127,7 @@ mark{background:#fff59d;padding:0 1px;border-radius:2px}
 
 <div id="app" hidden>
   <header>
-    <div class="h1"><b>JCコールナビ v2</b><button id="btnRefresh" type="button">更新</button><button id="btnLogout" type="button">ログアウト</button></div>
+    <div class="h1"><b>JCコールナビ v2</b><button id="btnRefresh" type="button">更新</button><button id="btnTel" type="button">電話番号検索</button><button id="btnLogout" type="button">ログアウト</button></div>
     <div class="stat" id="stat"></div>
     <div class="searchbar">
       <select id="scope" aria-label="検索対象">
@@ -127,6 +140,12 @@ mark{background:#fff59d;padding:0 1px;border-radius:2px}
   </header>
   <div class="wrap">
     <div id="banner"></div>
+    <details class="legend"><summary>画面の見方（確認が必要な項目）</summary>
+      <div><b>赤枠「確認必須」</b>：優先1・2の求人だけに出ます。既往歴・タトゥーを必ず確認してください（優先3・4は確認不要）。</div>
+      <div><b>「BL確認必要」</b>：ブラックリスト対象の会社です。送客前に電話番号を照合してください。</div>
+      <div><b>「寮」の表示</b>：独身寮のみ／カップル寮可／不可を求人の記載から表示します。記載がない場合は求人URLで確認してください。</div>
+      <div><b>送客失敗</b>：通話が終わったらすぐ、各カードの「送客失敗を共有」から定型文をコピーして共有チャットへ投稿してください。</div>
+    </details>
     <div class="chips" id="views"></div>
     <div class="chips" id="sorts"></div>
     <div class="count" id="count"></div>
@@ -267,18 +286,36 @@ function pills(j) {
   let p = "";
   if (j.ag) p += '<span class="pill">〜' + j.ag + "歳</span>";
   if (j.gn && j.gn !== "不問") p += '<span class="pill">' + esc(j.gn) + "のみ</span>";
+  const dm = dormInfo(j); if (dm) p += '<span class="pill ' + dm[0] + '">' + esc(dm[1]) + '</span>';
   if (j._free) p += '<span class="pill free">寮費無料</span>';
   else if (j._sub) p += '<span class="pill free">寮費補助あり</span>';
-  else if (j.dorm) p += '<span class="pill">寮完備</span>';
   if (j._bx > 0) p += '<span class="pill bx">祝い金' + j._bx + "万</span>";
   if (j._sf) p += '<span class="pill">' + esc(j._sf) + "</span>";
   if (j.emp) p += '<span class="pill">' + esc(j.emp) + "</span>";
   return p;
 }
+const MEDICAL_SCRIPT = "過去に病気や手術をした、現在治療中の疾患がある、腰痛や膝痛、アトピー、てんかんなどで診断を受けていたり、通院や処方をされていますか？\nあわせて、タトゥー（ワンポイントでもNG）は入っていませんか？";
+const isP12 = j => j.pr === 1 || j.pr === 2 || j.pr === "1" || j.pr === "2";
+function dormInfo(j) {
+  const tx = norm([j.ti, j.hear, j.memo, j.qu].join(" "));
+  if (/寮(は|が)?(不可|なし|無し)|寮完備でない/.test(tx)) return ["dn", "寮：不可"];
+  if (/カップル寮|夫婦寮|同棲可|カップル可/.test(tx)) return ["dm", "寮：カップル可"];
+  if (/独身寮(のみ|限定)|単身寮(のみ|限定)|寮は独身|カップル(寮)?(不可|ng)/.test(tx)) return ["dm", "寮：独身寮のみ"];
+  if (j.dorm) return ["", "寮：完備（独身／カップルは求人URLで確認）"];
+  return null;
+}
 function notes(j) {
   let h = "";
-  if (j.hear && j.hear !== "通常通り") h += '<div class="note warn"><b>注意！ ヒアリング項目：</b>' + esc(j.hear) + "</div>";
-  else if (j.hear) h += '<div class="note ok">ヒアリング項目：通常通り</div>';
+  if (isP12(j)) {
+    h += '<div class="must"><div class="mh">確認必須（優先' + j.pr + '）：既往歴・タトゥー</div>'
+      + '<div class="ms">' + esc(MEDICAL_SCRIPT) + '</div>'
+      + '<div class="ms" style="font-size:12px;color:#7f1d1d">「既往歴はありますか」「現在治療中の病気はありますか」という聞き方はNGです。上の文面で聞いてください。確認漏れは請求除外（優先2で売上−¥20,000）になります。</div>'
+      + '<button type="button" data-copytext="medical">確認スクリプトをコピー</button></div>';
+  } else {
+    h += '<div class="note skip">既往歴・タトゥーの確認：優先' + (j.pr == null ? "-" : j.pr) + 'のため不要（確認が要るのは優先1・2のみ）</div>';
+  }
+  if (j.hear && j.hear !== "通常通り") h += '<div class="note warn"><b>この求人の追加ヒアリング：</b>' + esc(j.hear) + "</div>";
+  else if (j.hear) h += '<div class="note ok">追加ヒアリング：なし（通常通り）</div>';
   if (j.memo) h += '<div class="note memo"><b>備考：</b>' + esc(j.memo) + "</div>";
   return h;
 }
@@ -300,7 +337,8 @@ function card(j) {
     + notes(j)
     + '<div class="ids"><button class="idb" data-copy="' + esc(j.id) + '" type="button">案件ID <b>' + mark(j.id) + "</b></button>"
     + (j.no ? '<button class="idb" data-copy="' + esc(j.no) + '" type="button">仕事No <b>' + mark(j.no) + "</b></button>" : "") + "</div>"
-    + '<div class="acts"><button class="pri" data-detail="' + esc(j.id) + '" type="button">詳細</button>'
+    + '<div class="acts two" style="flex-wrap:wrap"><button class="pri" data-detail="' + esc(j.id) + '" type="button">詳細</button>'
+    + '<button class="fail" data-fail="' + esc(j.id) + '" type="button">送客失敗を共有</button>'
     + '<a href="' + esc(map) + '" target="_blank" rel="noopener">地図で見る</a>'
     + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">求人↗</a>' : "") + "</div></div></article>";
 }
@@ -396,22 +434,55 @@ $("scope").onchange = e => { S.scope = e.target.value; S.shown = CONFIG.PAGE; re
 $("qclear").onclick = () => { $("q").value = ""; S.q = ""; S.shown = CONFIG.PAGE; render(); };
 $("more").onclick = () => { S.shown += CONFIG.PAGE; render(); };
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-view],[data-sort],[data-copy],[data-detail],.close");
+  const t = e.target.closest("[data-view],[data-sort],[data-copy],[data-copytext],[data-fail],[data-detail],.close");
   if (!t) return;
   if (t.dataset.view) { S.view = t.dataset.view; S.shown = CONFIG.PAGE; render(); }
   else if (t.dataset.sort) { S.sort = t.dataset.sort; S.shown = CONFIG.PAGE; render(); }
   else if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); toast("コピーしました：" + t.dataset.copy); } catch (x) { toast("コピーできませんでした"); } }
+  else if (t.dataset.copytext) { try { await navigator.clipboard.writeText(MEDICAL_SCRIPT); toast("確認スクリプトをコピーしました"); } catch (x) { toast("コピーできませんでした"); } }
+  else if (t.dataset.fail) openFail(t.dataset.fail);
   else if (t.dataset.detail) openDetail(t.dataset.detail);
   else if (t.classList.contains("close")) closeModal();
 });
 $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 function closeModal() { $("modal").hidden = true; }
+function failText(j, tel, name, age, reason) {
+  return "【送客失敗】\n■電話番号：" + (tel || "") + "\n■氏名：" + (name || "") + "\n■年齢：" + (age || "") + "\n\n【条件】\n■勤務地：" + [j && j.pf, j && j.ct].filter(Boolean).join("") + "\n■理由：" + (reason || "");
+}
+function openFail(id) {
+  const j = S.jobs.find(x => x.id === id) || {};
+  const sh = $("sheet");
+  sh.innerHTML = '<button class="close" type="button">閉じる</button><h2>送客失敗を共有</h2><div class="co">通電してお断り、または紹介したが送客できなかった方は全員共有。通話終了後すぐ投稿してください。</div>'
+    + '<h4>電話番号</h4><input id="fTel" inputmode="tel" style="width:100%;height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:16px">'
+    + '<h4>氏名</h4><input id="fName" style="width:100%;height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:16px">'
+    + '<h4>年齢</h4><input id="fAge" inputmode="numeric" style="width:100%;height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:16px">'
+    + '<h4>理由（例：カップル寮希望／以前その派遣会社で就業していたため）</h4><textarea id="fWhy" rows="3" style="width:100%;border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:16px"></textarea>'
+    + '<h4>投稿する文面</h4><pre id="fOut"></pre>'
+    + '<button class="close" id="fCopy" type="button" style="float:none;margin-top:10px;width:100%;height:44px;background:var(--g);color:#fff;border:0;font-weight:800">コピーする</button>'
+    + '<div class="co" style="margin-top:8px">共有先：送客失敗の共有グループチャット。条件・求職者の情報は他の架電者も使えるよう、リスナビのメモにも残してください。</div>';
+  $("modal").hidden = false;
+  const upd = () => { $("fOut").textContent = failText(j, $("fTel").value, $("fName").value, $("fAge").value, $("fWhy").value); };
+  ["fTel", "fName", "fAge", "fWhy"].forEach(i => $(i).addEventListener("input", upd)); upd();
+  $("fCopy").onclick = async function (ev) { ev.stopPropagation(); try { await navigator.clipboard.writeText($("fOut").textContent); toast("コピーしました"); } catch (x) { toast("コピーできませんでした"); } };
+}
+function openTel() {
+  const sh = $("sheet");
+  sh.innerHTML = '<button class="close" type="button">閉じる</button><h2>電話番号から求職者を探す</h2>'
+    + '<input id="tNo" inputmode="tel" placeholder="例：09012345678" style="width:100%;height:46px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:16px">'
+    + '<button class="close" id="tCopy" type="button" style="float:none;margin-top:8px;width:100%;height:44px;background:var(--g);color:#fff;border:0;font-weight:800">数字だけにしてコピー</button>'
+    + '<h4>着信の履歴・名前が分からないとき</h4><pre>1. リスナビ管理画面 → リスト管理 → リスト検索 を開く（グループ検索では出ない場合があります）\n2. 検索条件をリセットし、「電話番号」に上の番号を貼り付けて検索\n3. 架電はできませんが、氏名・過去の通話メモ・ステータスを確認できます\n4. 求職者から聞いた内容は、他の架電者も使えるようメモに残してください</pre>'
+    + '<h4>ジョブコン側の応募状況</h4><pre>送客可否（応募日時・直近の応募から3日／会社ごとの1か月・3か月）は、ジョブコン管理画面の応募者管理で電話番号検索して確認してください。</pre>';
+  $("modal").hidden = false;
+  $("tNo").focus();
+  $("tCopy").onclick = async function (ev) { ev.stopPropagation(); const n = $("tNo").value.normalize("NFKC").replace(/[^0-9]/g, ""); if (!n) return toast("番号を入力してください"); try { await navigator.clipboard.writeText(n); toast("コピーしました：" + n); } catch (x) { toast("コピーできませんでした"); } };
+}
+$("btnTel").onclick = openTel;
 async function openDetail(id) {
   const j = S.jobs.find(x => x.id === id); if (!j) return;
   const sh = $("sheet");
   sh.innerHTML = '<button class="close" type="button">閉じる</button><h2>' + esc(j.ti) + "</h2><div class='co'>" + esc(j.co) + "　案件ID " + esc(j.id) + "</div>"
-    + (j.hear ? "<h4>ヒアリング項目</h4><pre>" + esc(j.hear) + "</pre>" : "") + (j.memo ? "<h4>備考</h4><pre>" + esc(j.memo) + "</pre>" : "")
+    + (isP12(j) ? "<h4>確認必須（優先1・2）：既往歴・タトゥー</h4><pre>" + esc(MEDICAL_SCRIPT) + "</pre>" : "") + (j.hear ? "<h4>この求人の追加ヒアリング</h4><pre>" + esc(j.hear) + "</pre>" : "") + (j.memo ? "<h4>備考</h4><pre>" + esc(j.memo) + "</pre>" : "")
     + '<div id="dtl"><h4>読み込み中…</h4></div>';
   $("modal").hidden = false;
   try {
