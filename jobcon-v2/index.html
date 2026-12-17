@@ -297,7 +297,7 @@ function pills(j) {
 const MEDICAL_SCRIPT = "過去に病気や手術をした、現在治療中の疾患がある、腰痛や膝痛、アトピー、てんかんなどで診断を受けていたり、通院や処方をされていますか？\nあわせて、タトゥー（ワンポイントでもNG）は入っていませんか？";
 const isP12 = j => j.pr === 1 || j.pr === 2 || j.pr === "1" || j.pr === "2";
 function dormInfo(j) {
-  const tx = norm([j.ti, j.hear, j.memo, j.qu].join(" "));
+  const tx = [j.ti, j.hear, j.memo, j.qu].join(" ").normalize("NFKC").toLowerCase();
   if (/寮(は|が)?(不可|なし|無し)|寮完備でない/.test(tx)) return ["dn", "寮：不可"];
   if (/カップル寮|夫婦寮|同棲可|カップル可/.test(tx)) return ["dm", "寮：カップル可"];
   if (/独身寮(のみ|限定)|単身寮(のみ|限定)|寮は独身|カップル(寮)?(不可|ng)/.test(tx)) return ["dm", "寮：独身寮のみ"];
