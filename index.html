@@ -175,21 +175,29 @@ button.go:disabled{opacity:.6;cursor:default}
 })();
 </script>
 <script>
-/* パーソルファクトリーパートナーズの求人カードの「要注意！条件つきの拠点（クボタ堺：製造経験者のみ）」枠を非表示にする(2026/12/17)。対象が見つからなければ何もしない。 */
+/* 指定した会社の求人カードで、指定した文言を含む「要注意」枠を非表示にする(2026/12/17)。対象が見つからなければ何もしない。
+   HIDE_RULES に [枠の文言の一部, 会社名] を足せば対象を増やせる。 */
 (function () {
-  function hideKubota() {
-    var bs = document.querySelectorAll('.ct-box.co');
+  var HIDE_RULES = [
+    ['クボタ堺', 'パーソルファクトリーパートナーズ'],
+    ['ファナック（筑西', 'ワールドインテック']
+  ];
+  function hideBoxes() {
+    var bs = document.querySelectorAll('.ct-box');
     for (var i = 0; i < bs.length; i++) {
       var b = bs[i];
       if (b.style.display === 'none') continue;
-      if ((b.textContent || '').indexOf('クボタ堺') === -1) continue;
+      var t = b.textContent || '';
       var c = b.closest('.card');
-      if (c && (c.textContent || '').indexOf('パーソルファクトリーパートナーズ') !== -1) b.style.display = 'none';
+      var ct = c ? (c.textContent || '') : '';
+      for (var k = 0; k < HIDE_RULES.length; k++) {
+        if (t.indexOf(HIDE_RULES[k][0]) !== -1 && ct.indexOf(HIDE_RULES[k][1]) !== -1) { b.style.display = 'none'; break; }
+      }
     }
   }
   try {
-    hideKubota();
-    new MutationObserver(hideKubota).observe(document.documentElement, { childList: true, subtree: true });
+    hideBoxes();
+    new MutationObserver(hideBoxes).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
 })();
 </script>
