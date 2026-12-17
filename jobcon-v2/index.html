@@ -190,6 +190,13 @@ const store = {
 };
 function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 1600); }
 
+/* ========== 起動高速化: 前回の求人をブラウザに保存し、先に表示してから裏で更新 ========== */
+const CK = "jc2.cache.v1";
+function cacheSave() { try { localStorage.setItem(CK, JSON.stringify({ t: S.updatedAt, d: S.dup || [], j: S.jobs.map(j => { const o = Object.assign({}, j); delete o._f; delete o._i; return o; }) })); } catch (e) {} }
+function cacheLoad() {
+  try { const c = JSON.parse(localStorage.getItem(CK) || "null"); if (!c || !Array.isArray(c.j) || !c.j.length) return false;
+    S.jobs = c.j.map(prep); S.updatedAt = c.t; S.dup = c.d || []; return true; } catch (e) { return false; }
+}
 /* ========== API（参照元はこの1本だけ） ========== */
 async function api(body) {
   if (!CONFIG.API_URL) throw new Error("API_URL が未設定です（index.html の CONFIG.API_URL）");
@@ -391,6 +398,7 @@ async function refresh(force) {
       if (!Array.isArray(d.jobs)) throw new Error("応答の形式が不正です");
       S.jobs = d.jobs.map(prep);          // 常に丸ごと置き換え（他ソースとの合成はしない）
       S.updatedAt = d.updatedAt; S.dup = d.dupIds || []; S.checkedAt = Date.now();
+      cacheSave();
     }
     S.lastErr = "";
   } catch (e) {
@@ -407,7 +415,7 @@ function apiErr(r) {
 /* ========== ログイン ========== */
 function showApp() { $("login").hidden = true; $("app").hidden = false; render(); }
 function logout(msg) {
-  store.del("jc2.pw"); S.pw = ""; S.jobs = []; S.updatedAt = null; S.checkedAt = 0;
+  store.del("jc2.pw"); try { localStorage.removeItem(CK); } catch (e) {} S.pw = ""; S.jobs = []; S.updatedAt = null; S.checkedAt = 0;
   $("app").hidden = true; $("login").hidden = false; $("lerr").textContent = msg || ""; $("pw").value = "";
 }
 $("lform").addEventListener("submit", async e => {
@@ -508,6 +516,7 @@ function startPolling() {
   const saved = store.get("jc2.pw");
   if (saved) {
     S.pw = saved;
+    if (cacheLoad()) { showApp(); refresh(true); return; }   /* 保存分を即表示し、裏で最新に差し替え */
     try { await refresh(true); } catch (e) {}
     if (S.pw && S.jobs.length) { showApp(); return; }
     if (S.pw && S.lastErr) { $("login").hidden = false; $("lerr").textContent = "接続できません：" + S.lastErr; S.pw = ""; return; }
