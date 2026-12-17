@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#168a27">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>JCコールナビ v2｜ジョブコン求人 架電サポート</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -516,7 +518,7 @@ function startPolling() {
   const saved = store.get("jc2.pw");
   if (saved) {
     S.pw = saved;
-    if (cacheLoad()) { showApp(); refresh(true); return; }   /* 保存分を即表示し、裏で最新に差し替え */
+    if (cacheLoad()) { showApp(); S.checkedAt = 0; refresh(false); return; }   /* 保存分を即表示し、裏で最新に差し替え */
     try { await refresh(true); } catch (e) {}
     if (S.pw && S.jobs.length) { showApp(); return; }
     if (S.pw && S.lastErr) { $("login").hidden = false; $("lerr").textContent = "接続できません：" + S.lastErr; S.pw = ""; return; }
