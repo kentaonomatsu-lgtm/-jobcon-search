@@ -134,7 +134,7 @@ button.go:disabled{opacity:.6;cursor:default}
   /* ヒアリング項目の先頭に年齢上限を付ける(2026/11/4): アプリ内 jcPatch の「j.hear=e.hear;」を差し替えるだけ。元に戻す時は JC_HEAR_AGE を false にする。 */
   var JC_HEAR_AGE=true;
   function jcHearAge(html){ if(!JC_HEAR_AGE) return html; try{ var re=/j\.hear\s*=\s*e\.hear\s*;/g; if(!re.test(html)){ try{console.warn('jcHearAge: 対象処理が見つかりません')}catch(x){} return html; } return html.replace(re,function(){return 'j.hear=(j.ag?"\u5e74\u9f62\uff1a\uff5e"+j.ag+"\u6b73":"")+(e.hear?((j.ag?"\u30fb":"")+e.hear):"");'}); }catch(e){ return html; } }
-  function show(html){html=jcHideFc(jcHearAge(jcTitleQual(jcSheetOnly(html))));document.open();document.write(html);document.close();jcHideFcRow();addBoothBtn();addYoyaku();addSlots();addTokai();addFocus()}
+  function show(html){html=jcHideFc(jcHearAge(jcTitleQual(jcSheetOnly(html))));document.open();document.write(html);document.close();jcHideFcRow();addBoothBtn();addYoyaku();addSlots();addTokai();addFocus();addHideBoxes()}
   /* 予約アポ連携(./yoyaku.js)を、ログイン後に読み込む */
   function addYoyaku(){try{var s=document.createElement('script');s.src='./yoyaku.js?v=5';document.head.appendChild(s)}catch(e){}}
   function addSlots(){try{var s=document.createElement('script');s.src='./slots.js?v=3';document.head.appendChild(s)}catch(e){}}
@@ -142,6 +142,28 @@ button.go:disabled{opacity:.6;cursor:default}
   function addTokai(){try{var s=document.createElement('script');s.src='./tokai-script.js?v=1';document.head.appendChild(s)}catch(e){}}
   /* 要注力案件のポップアップ(./focus-popup.js)を、ログイン後に読み込む(2026/11/6)。対象案件は focus-popup.js の FOCUS_JOBS を編集する。 */
   function addFocus(){try{var s=document.createElement('script');s.src='./focus-popup.js?v=1';document.head.appendChild(s)}catch(e){}}
+  /* 指定した会社の求人カードで、指定した文言を含む「要注意」枠を非表示にする(2026/12/17)。ログイン後に呼ぶ。HIDE_RULES に [枠の文言の一部, 会社名] を足せば対象を増やせる。 */
+  function addHideBoxes(){try{
+    var HIDE_RULES = [
+      ['クボタ堺', 'パーソルファクトリーパートナーズ'],
+      ['ファナック（筑西', 'ワールドインテック']
+    ];
+    var hide = function () {
+      var bs = document.querySelectorAll('.ct-box');
+      for (var i = 0; i < bs.length; i++) {
+        var b = bs[i];
+        if (b.style.display === 'none') continue;
+        var t = b.textContent || '';
+        var c = b.closest('.card');
+        var ct = c ? (c.textContent || '') : '';
+        for (var k = 0; k < HIDE_RULES.length; k++) {
+          if (t.indexOf(HIDE_RULES[k][0]) !== -1 && ct.indexOf(HIDE_RULES[k][1]) !== -1) { b.style.display = 'none'; break; }
+        }
+      }
+    };
+    hide();
+    new MutationObserver(hide).observe(document.documentElement, { childList: true, subtree: true });
+  }catch(e){}}
   /* ブース割当ツール(./booth/)への入口を、ログイン後のヘッダーに追加 */
   function addBoothBtn(){var n=0,tm=setInterval(function(){var lo=document.getElementById('hdLogout');if(lo&&!document.getElementById('boothBtn')){lo.insertAdjacentHTML('beforebegin','<button class="hd-btn bl" id="boothBtn" type="button" onclick="window.open(\'./booth/\',\'_blank\',\'noopener\')" aria-label="ブース割当" title="リスナビのブース割当・プレディクティブ割当を開く">🎧 ブース割当</button>');clearInterval(tm)}else if(++n>100){clearInterval(tm)}},100)}
   function fatal(e){
@@ -172,33 +194,6 @@ button.go:disabled{opacity:.6;cursor:default}
       setTimeout(function(){$('go').disabled=false;try{$('pw').focus()}catch(x){}},wait);
     });
   });
-})();
-</script>
-<script>
-/* 指定した会社の求人カードで、指定した文言を含む「要注意」枠を非表示にする(2026/12/17)。対象が見つからなければ何もしない。
-   HIDE_RULES に [枠の文言の一部, 会社名] を足せば対象を増やせる。 */
-(function () {
-  var HIDE_RULES = [
-    ['クボタ堺', 'パーソルファクトリーパートナーズ'],
-    ['ファナック（筑西', 'ワールドインテック']
-  ];
-  function hideBoxes() {
-    var bs = document.querySelectorAll('.ct-box');
-    for (var i = 0; i < bs.length; i++) {
-      var b = bs[i];
-      if (b.style.display === 'none') continue;
-      var t = b.textContent || '';
-      var c = b.closest('.card');
-      var ct = c ? (c.textContent || '') : '';
-      for (var k = 0; k < HIDE_RULES.length; k++) {
-        if (t.indexOf(HIDE_RULES[k][0]) !== -1 && ct.indexOf(HIDE_RULES[k][1]) !== -1) { b.style.display = 'none'; break; }
-      }
-    }
-  }
-  try {
-    hideBoxes();
-    new MutationObserver(hideBoxes).observe(document.documentElement, { childList: true, subtree: true });
-  } catch (e) {}
 })();
 </script>
 </body>
