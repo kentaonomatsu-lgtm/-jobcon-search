@@ -174,5 +174,24 @@ button.go:disabled{opacity:.6;cursor:default}
   });
 })();
 </script>
+<script>
+/* パーソルファクトリーパートナーズの求人カードの「要注意！条件つきの拠点（クボタ堺：製造経験者のみ）」枠を非表示にする(2026/12/17)。対象が見つからなければ何もしない。 */
+(function () {
+  function hideKubota() {
+    var bs = document.querySelectorAll('.ct-box.co');
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      if (b.style.display === 'none') continue;
+      if ((b.textContent || '').indexOf('クボタ堺') === -1) continue;
+      var c = b.closest('.card');
+      if (c && (c.textContent || '').indexOf('パーソルファクトリーパートナーズ') !== -1) b.style.display = 'none';
+    }
+  }
+  try {
+    hideKubota();
+    new MutationObserver(hideKubota).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
